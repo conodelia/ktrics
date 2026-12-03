@@ -7,6 +7,8 @@ import dev.ktrics.testsession.SessionFixture
 import dev.ktrics.testsession.function
 import dev.ktrics.testsession.repoRoot
 import dev.ktrics.testsession.type
+import dev.ktrics.testsupport.stubNode
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterAll
@@ -256,5 +258,11 @@ class KotlinClassifierTest {
     @Test
     fun `text returns the source of a node`() {
         classifier.text(shapes.function("straight").node).contains("straight") shouldBe true
+    }
+
+    @Test
+    fun `text and tokens degrade when getText is null`() {
+        classifier.text(stubNode()) shouldBe ""
+        classifier.tokens(stubNode()).shouldBeEmpty()
     }
 }

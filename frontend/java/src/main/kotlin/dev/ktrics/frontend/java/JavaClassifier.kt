@@ -31,6 +31,7 @@ import com.intellij.psi.PsiTypeElement
 import com.intellij.psi.PsiWhileStatement
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
+import dev.ktrics.frontend.psiText
 import dev.ktrics.ir.Modifiers
 import dev.ktrics.ir.Param
 import dev.ktrics.ir.Resolution
@@ -217,12 +218,14 @@ open class JavaClassifier : NodeClassifier {
                     leaf.parent is PsiLiteralExpression -> TokenKind.OPERAND
                     else -> TokenKind.OPERATOR
                 }
-            Token(leaf.text, kind)
+            val raw = leaf.psiText()
+            if (raw.isEmpty()) return@mapNotNull null
+            Token(raw, kind)
         }.toList()
 
     override fun children(n: PsiElement): List<PsiElement> = generateSequence(n.firstChild) { it.nextSibling }.toList()
 
-    override fun text(n: PsiElement): String = n.text
+    override fun text(n: PsiElement): String = n.psiText()
 
     // --- Java PSI helpers ---
 

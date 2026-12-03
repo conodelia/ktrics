@@ -1,5 +1,8 @@
 package dev.ktrics.frontend
 
+import com.intellij.codeInsight.CustomExceptionHandler
+import com.intellij.openapi.application.Application
+import com.intellij.openapi.extensions.ExtensionPoint
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiJavaFile
 import dev.ktrics.module.ModuleGraph
@@ -134,7 +137,29 @@ object StandaloneSessionFactory {
                     }
                 }
             }
+        registerStandaloneExtensionPoints(api.application, api.project)
         return KtricsSession(api, kaModules)
+    }
+
+    /**
+     * Analysis API Standalone does not ship IntelliJ's `com.intellij.custom.exception.handler`
+     * extension point. Java PSI method-call inference walks [com.intellij.codeInsight.ExceptionUtil],
+     * which calls `CustomExceptionHandler.KEY.extensionList` and throws
+     * `Missing extension point: com.intellij.custom.exception.handler` (sysexits 70) on any tree
+     * that resolves a call with checked-exception inference — kafka, open-bank-oss, Java records
+     * with compact constructors. Registering an empty INTERFACE point makes `getExtensionList()`
+     * return empty instead of aborting analyze.
+     */
+    internal fun registerStandaloneExtensionPoints(
+        application: Application,
+        project: Project,
+    ) {
+        val name = CustomExceptionHandler.KEY.name
+        val className = CustomExceptionHandler::class.java.name
+        for (area in listOf(application.extensionArea, project.extensionArea)) {
+            if (area.hasExtensionPoint(name)) continue
+            area.registerExtensionPoint(name, className, ExtensionPoint.Kind.INTERFACE, false)
+        }
     }
 
     /** Builds + registers the kotlin-stdlib library module; null when the daemon's stdlib jar wasn't located. */

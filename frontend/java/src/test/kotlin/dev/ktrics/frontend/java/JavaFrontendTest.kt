@@ -72,6 +72,21 @@ class JavaFrontendTest {
     }
 
     @Test
+    fun `a record's synthetic members do not throw on text or tokens`() {
+        val point = kinds.type("JPoint")
+        val classifier = fixture.classifier(Lang.JAVA)
+        classifier.text(point.node).isNotEmpty() shouldBe true
+        point.methods.forEach { method ->
+            classifier.text(method.node)
+            classifier.tokens(method.node)
+            method.bodyNode?.let { body ->
+                classifier.text(body)
+                classifier.tokens(body)
+            }
+        }
+    }
+
+    @Test
     fun `a java method body materializes from PSI with real content`() {
         // A Java method's body is lowered with actual statements, not just its signature.
         // JRich.method() is `{ return counter; }`.

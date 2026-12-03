@@ -8,6 +8,8 @@ import dev.ktrics.testsession.SessionFixture
 import dev.ktrics.testsession.function
 import dev.ktrics.testsession.repoRoot
 import dev.ktrics.testsession.type
+import dev.ktrics.testsupport.stubNode
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterAll
@@ -177,6 +179,14 @@ class JavaClassifierTest {
     @Test
     fun `text returns the source of a node`() {
         classifier.text(shapes.function("straight").node).contains("straight") shouldBe true
+    }
+
+    @Test
+    fun `text and tokens degrade when getText is null`() {
+        // Synthetic/light PSI (Java records, stubs) can return null from getText(); that must not
+        // abort analyze with `getText(...) must not be null`.
+        classifier.text(stubNode()) shouldBe ""
+        classifier.tokens(stubNode()).shouldBeEmpty()
     }
 
     @Test

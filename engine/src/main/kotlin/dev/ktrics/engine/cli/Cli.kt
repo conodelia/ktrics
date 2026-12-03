@@ -112,7 +112,8 @@ class Cli(private val handlers: Map<String, CommandHandler>) {
             return Exit.USAGE
         }
         return runCatching { handler.run(ctx) }.getOrElse { error ->
-            ctx.sink.errLine("ktrics: internal error in '$command': ${error.message}")
+            ctx.sink.errLine("ktrics: internal error in '$command': ${rootMessage(error)}")
+            error.stackTraceToString().lineSequence().take(80).forEach { ctx.sink.errLine(it) }
             Exit.INTERNAL
         }
     }
@@ -125,6 +126,19 @@ class Cli(private val handlers: Map<String, CommandHandler>) {
          * single place that records which commands exist.
          */
         fun default(): Cli = Cli(buildMap { CommandRegistry.registerAll(this) })
+
+        /** Walk the cause chain so a wrapped platform PluginException still names the real failure. */
+        internal fun rootMessage(error: Throwable): String {
+            val seen = HashSet<Throwable>()
+            var cur: Throwable? = error
+            var last = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+            while (cur != null && seen.add(cur)) {
+                val msg = cur.message?.takeIf { it.isNotBlank() }
+                if (msg != null) last = msg
+                cur = cur.cause
+            }
+            return last
+        }
     }
 }
 

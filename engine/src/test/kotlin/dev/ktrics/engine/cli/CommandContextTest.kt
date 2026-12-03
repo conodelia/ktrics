@@ -105,5 +105,7 @@ class CommandContextTest {
         val code = cli.run("boom", ctx(sink = sink))
         code shouldBe Exit.INTERNAL
         sink.stderr.toString() shouldContain "internal error"
+        sink.stderr.toString() shouldContain "kaboom"
+        sink.stderr.toString() shouldContain "RuntimeException"
     }
 }

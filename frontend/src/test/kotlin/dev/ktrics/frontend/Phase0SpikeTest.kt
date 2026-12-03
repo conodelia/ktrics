@@ -81,6 +81,14 @@ class Phase0SpikeTest {
     }
 
     @Test
+    fun `custom exception handler extension point is registered so Java inference does not abort`() {
+        // ExceptionUtil.getUnhandledExceptions looks this EP up during Java method-call inference.
+        // Missing it is the kafka/open-bank analyze 70 (`Missing extension point: com.intellij.custom.exception.handler`).
+        val list = com.intellij.codeInsight.CustomExceptionHandler.KEY.extensionList
+        assertTrue(list.isEmpty()) { "standalone registers the point with no handlers, got $list" }
+    }
+
+    @Test
     fun `the session exposes the underlying analysis project`() {
         // Reading session.project drives KtricsSession's getter; the api's project is returned consistently.
         val project = session.project
